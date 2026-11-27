@@ -144,6 +144,18 @@ Pitfalls:
   unreliable at this scale — `OMB_MBW_MR_FullTopology` uses a
   lys-specific schedulable-node selection (exclude
   MAINTENANCE/RESERVED/DRAIN + the driver node) and lets Slurm queue.
+- **Image warming for multi-node CE checks**: reframe-submitted check jobs
+  lack `$SCRATCH`, so pyxis skips the shared imagestore
+  (`error creating $SCRATCH/.edf_imagestore: No such file or directory`)
+  and every node cold-pulls multi-GB images at step-launch time; on
+  multi-node steps the srun launch handshake then times out with
+  `Communication connection failure` (job 150975, NCCL batch).  Warm the
+  images natively on the target nodes first
+  (`srun --container-image=<ref>` inside a driver job) — single-node
+  checks tolerate cold pulls, multi-node ones do not.  A killed
+  multi-node cold-pull can wedge the non-driver slurmds persistently
+  (probe job 150982: 20 attempts over 24 min, no self-recovery; needed
+  admin attention).
 - `#SBATCH --account` must not be hardcoded in test job scripts
   (`csstaff` is invalid; sbatch falls back to the user's default).
 
@@ -175,6 +187,11 @@ Excluded by policy/verification:
 - **node budget** (> 3 usable nodes): `PyTorchDdpCeNvlarge %num_nodes=8`,
   `PyTorchNCCLAllReduce` (8 nodes), `PyTorchMegatronLM_CE` (≥ 16 nodes),
   `OMB_MBW_MR_PerSwitch` (4 nodes per switch group — self-skips on lys)
+- **known-failing upstream on GH200** (PR #670):
+  `CPUNodeBurnGemmCE`/`CPUNodeBurnStreamCE` — the burn matrix/references
+  are not calibrated for the 4-Grace-module GH200 CPU configuration
+  (pre-existing failure on starlex too); the CUDA variants pass on lys
+  (jobs 150958, 150960) and are the meaningful node-burn checks there
 - **storage**: ritom/capstor/iopsstor tests need `/vast` rewrites
 - `InvalidAccount` needs the `remote` feature dropped from `lys:normal`
   (it is `local=True`, `-remote`)
