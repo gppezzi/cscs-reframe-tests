@@ -13,6 +13,7 @@ import reframe.utility.sanity as sn
 sys.path.append(str(pathlib.Path(__file__).parent.parent.parent / 'mixins'))
 
 from container_engine import ContainerEngineMixin  # noqa: E402
+from lys_host_stack import LysHostStackMixin       # noqa: E402
 
 
 class PyTorchMegatronLM(rfm.RunOnlyRegressionTest):
@@ -505,7 +506,19 @@ class PyTorchMegatronLM(rfm.RunOnlyRegressionTest):
         )[1:])  # Skip first entry as warmup
 
 @rfm.simple_test
-class PyTorchMegatronLM_CE(PyTorchMegatronLM, ContainerEngineMixin):
+class PyTorchMegatronLM_CE(PyTorchMegatronLM, ContainerEngineMixin,
+                           LysHostStackMixin):
+    # NCCL over Slingshot: on lys the host libfabric stack must be mounted
+    # into the container (see LysHostStackMixin).
+    host_libfabric_mounts = True
+
+    @run_after('init')
+    def lys_node_budget(self):
+        # The smallest MegatronLM configuration needs 16 nodes; lys has 3
+        # usable nodes, so no variant can run there.
+        if self.current_system.name == 'lys':
+            self.skip('MegatronLM configurations need >= 16 nodes; '
+                      'lys has 3 usable nodes')
     valid_systems = ['+nvgpu +ce']
     valid_prog_environs = ['builtin']
     maintainers = ['UE', 'SSA']
