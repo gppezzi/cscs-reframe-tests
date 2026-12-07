@@ -130,23 +130,25 @@ class LysHostStackMixin(rfm.RegressionTestPlugin):
 
     @run_before('run')
     def lys_pin_healthy_nodes(self):
-        """TEMPORARY: keep multi-node jobs off the isolated nid005508.
+        """TEMPORARY: keep jobs off the isolated nid005508.
 
         Slurm always makes the lowest node index of an allocation the
         batch host, and all ``srun`` step launches originate there.  With
         nid005508's dead overlay, any multi-node allocation containing it
-        fails to launch steps on the other nodes, so checks that fit on
-        the healthy pair are pinned to it.  Checks that set their own
-        ``--nodelist`` (e.g. the OMB per-switch-group variants) are left
-        untouched.  Runs in ``run_before('run')`` so that check-level
-        ``run_after('setup')`` hooks have already finalized their job
-        options.  Remove together with ``LYS_HEALTHY_NODES`` once
-        nid005508 is repaired.
+        fails to launch steps on the other nodes, and single-node jobs
+        that land on it cannot pull images, so every check that fits on
+        the healthy pair (1 or 2 nodes) is pinned to it — slurm then
+        picks a free healthy node for single-node checks.  Checks that
+        set their own ``--nodelist`` (e.g. the OMB per-switch-group
+        variants) are left untouched.  Runs in ``run_before('run')`` so
+        that check-level ``run_after('setup')`` hooks have already
+        finalized their job options.  Remove together with
+        ``LYS_HEALTHY_NODES`` once nid005508 is repaired.
         """
         if self.current_system.name != 'lys':
             return
         if any(opt.startswith('--nodelist') for opt in self.job.options):
             return
         num_nodes = getattr(self, 'num_nodes', 1)
-        if 1 < num_nodes <= len(LYS_HEALTHY_NODES):
+        if 1 <= num_nodes <= len(LYS_HEALTHY_NODES):
             self.job.options += [f'--nodelist={",".join(LYS_HEALTHY_NODES)}']
