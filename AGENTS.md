@@ -9,9 +9,9 @@ The agent-facing knowledge for this repository lives in two skills:
   **beverin**.  It is *not* a general ReFrame tutorial.
 - [`skills/reframe-lys/SKILL.md`](skills/reframe-lys/SKILL.md): the
   **lys** vcluster (CHUV TRE) — FirecREST-driven execution without SSH
-  access, the mandatory container hook-stack workaround, node-budget
-  constraints, topology seeding, and the container-only (no uenv) test
-  scope.
+  access, container hook-stack notes (workaround fixed server-side
+  2026-12-07, kept as fallback), node-budget constraints, topology
+  seeding, and the container-only (no uenv) test scope.
 
 - **AI agents** — before writing, reviewing or running ReFrame tests,
   read the skill for the target system

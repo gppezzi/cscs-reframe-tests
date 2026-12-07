@@ -125,6 +125,20 @@ Then run the test as usual:
 
 ## lys container notes (host hook stack since 2026-10-02)
 
+> **2026-12-07: fixed server-side.** The hook stack now works as templated:
+> containers start cleanly on lys with **no** OCI annotations (verified with
+> single- and two-node starts from the documented EDF). The annotations and
+> host-libfabric mounts documented below are kept as a fallback and for
+> bisecting hook vs. mount problems; `LysHostStackMixin` applies them only
+> when `lys_hook_workaround = True`.
+>
+> **Separate, still-open issue:** nid005508's node-to-node network path
+> (k8s/tailscale egress overlay) is dead in both directions, so any
+> multi-node job whose batch host is 5508 cannot launch steps on the other
+> nodes (slurmctld ↔ 5508 control traffic is unaffected, so the node never
+> shows DOWN). `LysHostStackMixin` temporarily pins 2-node checks to the
+> healthy pair (5509, 7670); remove once 5508 is repaired.
+
 The lys host hook stack (enroot `CSCS_2026_05_1`, installed 2026-10-02 in
 `/etc/enroot/hooks.d/`) is templated for CSCS Alps and breaks container
 starts for images without matching OCI annotations:

@@ -3,31 +3,33 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Workaround mixin for the lys vcluster's host hook stack.
+"""lys-specific adjustments for container-based CE checks.
 
-The lys enroot hook stack (CSCS_2026_05_1, installed 2026-10-02) is
-templated for Alps and breaks container starts:
+**2026-12-07: the lys host hook stack was fixed server-side.** Containers
+start cleanly with the stock hooks and *no* OCI annotations - verified with
+single- and two-node starts from the documented EDF (FirecREST job 151202).
+The former workaround (hook-disabling annotations + host libfabric mounts)
+is kept behind ``lys_hook_workaround = True`` as a fallback and for
+bisection; it is no longer applied by default.
 
-- ``10-netstack.sh`` mounts a netstack artifact from ``/capstor``, which is
-  not mounted on lys.
-- ``89-libfabric-cxi.sh`` mounts the host libfabric from the Alps path
-  ``/opt/cray/libfabric/host/lib64``, which does not exist on lys (lys has
-  ``/opt/cray/libfabric/<version>/``).
+History: the lys enroot hook stack (CSCS_2026_05_1, installed 2026-10-02)
+was templated for Alps - ``10-netstack.sh`` mounted a netstack artifact from
+``/capstor`` (not mounted on lys) and ``89-libfabric-cxi.sh`` mounted the
+host libfabric from the Alps path ``/opt/cray/libfabric/host/lib64`` (absent
+on lys) - so container starts failed without the annotations, and MPI
+containers additionally needed the host libfabric bind-mounted at loader
+paths (``/lib``, ``/usr/lib``).  See ``containers/reframe/README.md``
+("lys container notes") for the full story and the verified
+``OMB_MBW_MR_FullTopology`` result (23.4 GB/s aggregate cross-switch,
+matching the daint baseline).
 
-This mixin switches containers to the host netstack, disables the cxi hook
-and - for MPI containers - bind-mounts the host libfabric stack (which has
-the ``cxi`` provider) at paths the container loader searches.  The mount
-targets must be ``/lib`` and ``/usr/lib``: ``/usr/lib64`` is not in the
-Ubuntu container's loader path and ``LD_LIBRARY_PATH`` from the job
-environment is overridden by the image environment (pyxis/enroot).
-
-See ``containers/reframe/README.md`` ("lys container notes") for the full
-story and the verified ``OMB_MBW_MR_FullTopology`` result (23.4 GB/s
-aggregate cross-switch, matching the daint baseline).
-
-The clean fix is an admin-side ``/opt/cray/libfabric/host/lib64 ->
-2.3.1/lib64`` symlink (reported to the lys administrators on 2026-11);
-once in place, the libfabric mounts become unnecessary.
+**TEMPORARY (while nid005508's node-to-node network is down):** Slurm makes
+the lowest node index of an allocation the batch host, and all ``srun`` step
+launches originate there. nid005508's k8s/tailscale overlay path is dead in
+both directions, so any multi-node job whose allocation contains it cannot
+launch steps on the other nodes.  Multi-node checks that fit on the healthy
+pair are therefore pinned to it (``lys_pin_healthy_nodes``); remove that
+hook once nid005508 is repaired (see README "lys container notes").
 """
 
 import reframe as rfm
@@ -71,27 +73,42 @@ LIBFABRIC_DEPS = [
     'libpcre2-8.so.0',
 ]
 
+# TEMPORARY: nodes with a working node-to-node path.  nid005508's
+# k8s/tailscale egress overlay has been dead since 2026-11-27 (see README
+# "lys container notes"); drop this together with lys_pin_healthy_nodes
+# once the node is repaired.
+LYS_HEALTHY_NODES = ['nid005509', 'nid007670']
+
 
 class LysHostStackMixin(rfm.RegressionTestPlugin):
-    """Make containers start (and reach Slingshot) on lys.
+    """lys adjustments: fallback hook workaround + healthy-node pinning.
 
-    Non-MPI containers only need the two hook-disabling annotations; MPI
-    containers additionally need the host libfabric stack mounted where the
-    container loader looks.  Enable the mounts with
-    ``host_libfabric_mounts = True`` (harmless for non-MPI containers, but
-    kept opt-in to keep EDFs minimal).
+    By default this mixin no longer touches the container configuration:
+    the lys hook stack works since 2026-12-07 and no annotations are
+    needed.  Set ``lys_hook_workaround = True`` to restore the pre-fix
+    behaviour (hook-disabling annotations, plus the host libfabric mounts
+    when ``host_libfabric_mounts`` is set) - useful as a fallback or to
+    bisect hook vs. mount problems.
 
     On every system other than lys the mixin is a no-op, so upstream test
     behaviour is unchanged.
     """
 
+    #: Restore the pre-fix hook workaround (annotations + optional mounts).
+    lys_hook_workaround = variable(bool, value=False)
+
     #: Bind-mount the host libfabric stack into the container (required for
-    #: MPI over Slingshot inside the container).
+    #: MPI over Slingshot inside the container when the workaround is
+    #: active).  Harmless for non-MPI containers, but kept opt-in to keep
+    #: EDFs minimal.
     host_libfabric_mounts = variable(bool, value=False)
 
     @run_after('init')
     def lys_host_stack(self):
         if self.current_system.name != 'lys':
+            return
+
+        if not self.lys_hook_workaround:
             return
 
         self.container_env_table.setdefault(
@@ -110,3 +127,26 @@ class LysHostStackMixin(rfm.RegressionTestPlugin):
                 src_dir = '/lib64' if lib == 'libcom_err.so.2' else '/usr/lib64'
                 mounts.append(f'{src_dir}/{lib}:/usr/lib/{lib}')
             self.container_mounts += mounts
+
+    @run_before('run')
+    def lys_pin_healthy_nodes(self):
+        """TEMPORARY: keep multi-node jobs off the isolated nid005508.
+
+        Slurm always makes the lowest node index of an allocation the
+        batch host, and all ``srun`` step launches originate there.  With
+        nid005508's dead overlay, any multi-node allocation containing it
+        fails to launch steps on the other nodes, so checks that fit on
+        the healthy pair are pinned to it.  Checks that set their own
+        ``--nodelist`` (e.g. the OMB per-switch-group variants) are left
+        untouched.  Runs in ``run_before('run')`` so that check-level
+        ``run_after('setup')`` hooks have already finalized their job
+        options.  Remove together with ``LYS_HEALTHY_NODES`` once
+        nid005508 is repaired.
+        """
+        if self.current_system.name != 'lys':
+            return
+        if any(opt.startswith('--nodelist') for opt in self.job.options):
+            return
+        num_nodes = getattr(self, 'num_nodes', 1)
+        if 1 < num_nodes <= len(LYS_HEALTHY_NODES):
+            self.job.options += [f'--nodelist={",".join(LYS_HEALTHY_NODES)}']

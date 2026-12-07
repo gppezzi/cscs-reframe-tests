@@ -2,9 +2,10 @@
 name: reframe-lys
 description: >
   Use when developing, reviewing, or running ReFrame tests on the lys
-  vcluster (CHUV TRE): FirecREST-driven execution without SSH access, the
-  container hook-stack workaround, node-budget constraints, topology
-  seeding, and the container-only (no uenv) test scope.
+  vcluster (CHUV TRE): FirecREST-driven execution without SSH access,
+  container hook-stack notes (workaround fixed server-side 2026-12-07,
+  kept as fallback), node-budget constraints, topology seeding, and the
+  container-only (no uenv) test scope.
 ---
 
 # reframe-lys — Working with ReFrame on the lys vcluster
@@ -59,7 +60,17 @@ another machine; there is no lys login.  CLI 3.7.x quirks:
   `firecrest download --account ... <path> <local>`.
   `firecrest wait-for-job <id>` blocks until completion.
 
-## 3.  Container hook-stack workaround (mandatory, every container)
+## 3.  Container hook-stack workaround (FIXED server-side 2026-12-07; kept as fallback)
+
+> **Update 2026-12-07:** the hook stack was fixed on lys — containers start
+> cleanly with **no** OCI annotations (verified single- and two-node).
+> Keep the exports below only as a fallback / for bisecting; do not set
+> them by default (`cxi.enabled=false` also disables the aws-ofi-nccl
+> injection you want for NCCL).
+>
+> **Separate open issue:** nid005508's node-to-node overlay is dead
+> bilaterally — multi-node jobs must not have 5508 as batch host.
+> `LysHostStackMixin` pins 2-node checks to the healthy pair (5509, 7670).
 
 The lys host enroot hook stack (`CSCS_2026_05_1`, installed 2026-10-02) is
 templated for Alps and breaks container starts:
@@ -205,7 +216,7 @@ plugin, but the CXI path relies on the host libfabric mounts).
 | File | Purpose |
 |------|---------|
 | `config/systems/lys.py` | system config (single `normal` partition) |
-| `checks/mixins/lys_host_stack.py` | `LysHostStackMixin` — hook workaround + host-libfabric mounts |
+| `checks/mixins/lys_host_stack.py` | `LysHostStackMixin` — hook workaround (fallback since 12-07 fix) + temporary healthy-node pin |
 | `containers/reframe/probes-lys/` | Phase-0 probe scripts (hook behaviour, storage, egress, pm_counters, DCGM, netifaces) |
 | `containers/reframe/README.md` | workflow docs incl. the "lys container notes" section |
 | `$SCRATCH/reframe/reframe.toml` (on lys) | the reframe driver container EDF |
