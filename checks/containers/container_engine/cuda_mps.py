@@ -31,8 +31,16 @@ class CUDA_MPS_CE(rfm.RunOnlyRegressionTest, ContainerEngineMixin):
     }
     tags = {'production', 'ce', 'maintenance'}
 
+    # UID owning the hook-started daemon inside the container. Defaults
+    # to the client uid (reframe running on the target system); override
+    # with -S <Check>.job_uid=<remote uid> when reframe runs off-system
+    # (e.g. via the firecrest-slurm scheduler).
+    job_uid = variable(int, value=os.getuid())
     executable = 'pgrep'
-    executable_opts = ['--list-full', '--uid', f'{os.getuid()}', '--full',
+
+    @run_before('run')
+    def set_pgrep_opts(self):
+        self.executable_opts = ['--list-full', '--uid', f'{self.job_uid}', '--full',
                        '"^nvidia-cuda-mps-control -d$"']
 
     @sanity_function
