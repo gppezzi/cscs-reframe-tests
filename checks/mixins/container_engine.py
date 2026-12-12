@@ -50,14 +50,15 @@ class ContainerEngineMixin(rfm.RegressionTestPlugin):
 
     @run_before('run')
     def create_env_file(self):
-        # Under a remote scheduler (FirecREST), rebase the stage-dir mount
-        # source to the remote stage directory.
-        remote_stagedir = remote_stage_path(self.stagedir)
+        # Resolve the paths as the executing job will see them: under the
+        # firecrest-slurm scheduler the job runs on the remote system, so
+        # stage-derived paths must be rebased (no-op otherwise).
+        stagedir = resolve_stage_path(self.stagedir)
         mounts = ',\n'.join(f'"{m}"' for m in self.container_mounts)
         toml_lines = [
             f'image = "{self.container_image}"',
             f'mounts = [',
-            f'"{remote_stagedir}:/rfm_workdir",',
+            f'"{stagedir}:/rfm_workdir",',
             mounts,
             f']',
         ]
@@ -79,11 +80,9 @@ class ContainerEngineMixin(rfm.RegressionTestPlugin):
 
     @run_before('run')
     def set_container_engine_env_launcher_options(self):
-        # Under a remote scheduler (FirecREST), the job script executes on the
-        # remote system: rebase the EDF path to the remote stage directory.
-        remote_env_file = remote_stage_path(self.env_file)
+        env_file = resolve_stage_path(self.env_file)
         self.job.launcher.options += [
-            f'--{self.spank_option}={remote_env_file}'
+            f'--{self.spank_option}={env_file}'
         ]
 
 
@@ -92,8 +91,8 @@ def f7t_remote_stage():
     return os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') == '1'
 
 
-def remote_stage_path(local_path):
-    """Rebase a local stage path to the remote (FirecREST) stage path.
+def resolve_stage_path(local_path):
+    """Resolve a stage path as the executing job will see it.
 
     Under the firecrest-slurm scheduler the job script executes on the
     remote system, so any stagedir-derived path embedded in the job

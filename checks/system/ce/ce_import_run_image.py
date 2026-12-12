@@ -13,7 +13,7 @@ import reframe.utility.sanity as sn
 sys.path.append(str(pathlib.Path(__file__).parent.parent.parent / 'mixins'))
 
 from container_engine import ContainerEngineMixin  # noqa: E402
-from container_engine import remote_stage_path, f7t_remote_stage  # noqa: E402
+from container_engine import resolve_stage_path, f7t_remote_stage  # noqa: E402
 
 
 class enroot_import_image(rfm.RunOnlyRegressionTest):
@@ -60,7 +60,7 @@ class RunJobCE(rfm.RunOnlyRegressionTest, ContainerEngineMixin):
 
     @run_after('setup')
     def set_image_path(self):
-        self.container_image = remote_stage_path(
+        self.container_image = resolve_stage_path(
             os.path.join(self.enroot_image.stagedir,
                          self.enroot_image.archive_name))
 
@@ -95,7 +95,7 @@ class RunNVGPUJobCE(rfm.RunOnlyRegressionTest, ContainerEngineMixin):
 
     @run_after('setup')
     def set_image_path(self):
-        self.container_image = remote_stage_path(
+        self.container_image = resolve_stage_path(
             os.path.join(self.enroot_image.stagedir,
                          self.enroot_image.archive_name))
 
