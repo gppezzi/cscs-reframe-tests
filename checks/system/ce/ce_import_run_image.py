@@ -13,6 +13,7 @@ import reframe.utility.sanity as sn
 sys.path.append(str(pathlib.Path(__file__).parent.parent.parent / 'mixins'))
 
 from container_engine import ContainerEngineMixin  # noqa: E402
+from container_engine import remote_stage_path  # noqa: E402
 
 
 class enroot_import_image(rfm.RunOnlyRegressionTest):
@@ -54,8 +55,9 @@ class RunJobCE(rfm.RunOnlyRegressionTest, ContainerEngineMixin):
 
     @run_after('setup')
     def set_image_path(self):
-        self.container_image = os.path.join(self.enroot_image.stagedir,
-                                            self.enroot_image.archive_name)
+        self.container_image = remote_stage_path(
+            os.path.join(self.enroot_image.stagedir,
+                         self.enroot_image.archive_name))
 
     @sanity_function
     def assert_found_found_ubuntu(self):
@@ -88,8 +90,9 @@ class RunNVGPUJobCE(rfm.RunOnlyRegressionTest, ContainerEngineMixin):
 
     @run_after('setup')
     def set_image_path(self):
-        self.container_image = os.path.join(self.enroot_image.stagedir,
-                                            self.enroot_image.archive_name)
+        self.container_image = remote_stage_path(
+            os.path.join(self.enroot_image.stagedir,
+                         self.enroot_image.archive_name))
 
     @run_before('run')
     def set_executable_opts(self):

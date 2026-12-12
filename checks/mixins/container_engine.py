@@ -52,13 +52,7 @@ class ContainerEngineMixin(rfm.RegressionTestPlugin):
     def create_env_file(self):
         # Under a remote scheduler (FirecREST), rebase the stage-dir mount
         # source to the remote stage directory.
-        basedir = os.environ.get('FIRECREST_BASEDIR')
-        stage_prefix = os.environ.get('RFM_FIRECREST_STAGE_PREFIX')
-        if basedir and stage_prefix and \
-                self.stagedir.startswith(stage_prefix):
-            remote_stagedir = basedir + self.stagedir[len(stage_prefix):]
-        else:
-            remote_stagedir = self.stagedir
+        remote_stagedir = remote_stage_path(self.stagedir)
         mounts = ',\n'.join(f'"{m}"' for m in self.container_mounts)
         toml_lines = [
             f'image = "{self.container_image}"',
@@ -86,17 +80,25 @@ class ContainerEngineMixin(rfm.RegressionTestPlugin):
     @run_before('run')
     def set_container_engine_env_launcher_options(self):
         # Under a remote scheduler (FirecREST), the job script executes on the
-        # remote system: rebase the EDF path from the local stage dir to the
-        # remote one (FIRECREST_BASEDIR + the stage-relative path).
-        basedir = os.environ.get('FIRECREST_BASEDIR')
-        stage_prefix = os.environ.get('RFM_FIRECREST_STAGE_PREFIX')
-        if basedir and stage_prefix and                 self.env_file.startswith(stage_prefix):
-            remote_env_file = basedir + self.env_file[len(stage_prefix):]
-        else:
-            remote_env_file = self.env_file
+        # remote system: rebase the EDF path to the remote stage directory.
+        remote_env_file = remote_stage_path(self.env_file)
         self.job.launcher.options += [
             f'--{self.spank_option}={remote_env_file}'
         ]
+
+
+def remote_stage_path(local_path):
+    """Rebase a local stage path to the remote (FirecREST) stage path.
+
+    Under the firecrest-slurm scheduler the job script executes on the
+    remote system, so any stagedir-derived path embedded in the job
+    script or EDF must point at the remote stage directory.
+    """
+    basedir = os.environ.get('FIRECREST_BASEDIR')
+    stage_prefix = os.environ.get('RFM_FIRECREST_STAGE_PREFIX')
+    if basedir and stage_prefix and local_path.startswith(stage_prefix):
+        return basedir + local_path[len(stage_prefix):]
+    return local_path
 
 
 class ContainerEngineCPEMixin(rfm.RegressionTestPlugin):
