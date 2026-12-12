@@ -166,6 +166,37 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
 
             return
 
+        if os.environ.get('CSCS_RFM_FIRECREST_LOGS_ONLY_PULL'):
+            # Stage dirs can hold large artifacts that the client never
+            # needs (e.g. container images imported by fixture checks):
+            # pull only the job logs and performance files and leave the
+            # stage directory on the remote system for post-mortem.
+            keep = {'rfm_job.out', 'rfm_job.err'}
+            stage = os.path.basename(job._remotedir)
+            try:
+                entries = self.client.list_files(
+                    self._system_name, job._remotedir
+                )
+            except Exception:
+                entries = []
+            for entry in entries:
+                if entry.get('type') not in ('f', '-', 'file'):
+                    continue
+                name = os.path.basename(entry.get('name', ''))
+                if name not in keep and not name.startswith(
+                        f'{stage}.perf'):
+                    continue
+                _download(
+                    os.path.join(job._remotedir, name),
+                    os.path.join(job._localdir, name)
+                )
+            self.log(
+                'Logs-only pull: stage directory '
+                f'{job._remotedir} left on the remote system'
+            )
+
+            return
+
         # Compress the remote stage directory; the client falls back
         # internally to a transfer job when the compression takes too long
         remote_archive = f'{job._remotedir}_pull.tar.gz'
