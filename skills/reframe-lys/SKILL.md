@@ -108,6 +108,14 @@ reframe -C ${CRT}/config/cscs.py -c ${CRT}/checks --system lys:normal -r \
   (`Requested node configuration is not available`).
 - Node states flap for minutes after a job ends (including f7t's own
   transfer jobs); IDLE-only node filters are unreliable at this scale.
+- **Always run fixture-bearing suites with `LOGS_ONLY_PULL=1`** — the f7t
+  server-side `compress` command has an execution timeout and returns 504
+  on multi-GB stage dirs (e.g. the NGC hpc-benchmarks image a fixture
+  imports), which aborts the reframe run.
+- **Suite wall time**: the full 17-case selection completes in **~12 min**
+  in a single async invocation (image pulls warm); the previous driver
+  approach needed two serialized invocations (~30 min plus image warm-up)
+  and reserved a 2-hour batch walltime for the driver itself.
 
 ## 3.  Access model — FirecREST CLI, no SSH
 
