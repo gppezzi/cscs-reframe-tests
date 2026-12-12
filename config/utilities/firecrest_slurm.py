@@ -90,13 +90,10 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
         self._transfer_account = os.environ.get(
             'CSCS_RFM_FIRECREST_ACCOUNT')
 
-        # Expose the remote-stage mapping to check code: under the
-        # firecrest-slurm scheduler reframe runs off-system, so paths
-        # derived from the local stage dir must be rebased to the
-        # remote one (see checks/mixins/container_engine.py).
+        # Signal to check code that reframe runs off-system: stage-derived
+        # paths must be rebased to the remote stage directory (see
+        # checks/mixins/container_engine.py: remote_stage_path()).
         os.environ['CSCS_RFM_FIRECREST_REMOTE_STAGE'] = '1'
-        os.environ['CSCS_RFM_FIRECREST_STAGE_PREFIX'] = \
-            self._remotedir_prefix
 
         # Setup the client for the specific account
         self.client = fc.v2.Firecrest(

@@ -87,20 +87,26 @@ class ContainerEngineMixin(rfm.RegressionTestPlugin):
         ]
 
 
+def f7t_remote_stage():
+    """True when reframe runs off-system under the firecrest-slurm scheduler."""
+    return os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') == '1'
+
+
 def remote_stage_path(local_path):
     """Rebase a local stage path to the remote (FirecREST) stage path.
 
     Under the firecrest-slurm scheduler the job script executes on the
     remote system, so any stagedir-derived path embedded in the job
-    script or EDF must point at the remote stage directory.
+    script or EDF must point at the remote stage directory.  This is a
+    no-op unless the scheduler signalled CSCS_RFM_FIRECREST_REMOTE_STAGE.
     """
-    if os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') != '1':
+    if not f7t_remote_stage():
         return local_path
-    basedir = os.environ['CSCS_RFM_FIRECREST_STAGE_PREFIX']
-    stage_prefix = os.environ['RFM_FIRECREST_STAGE_PREFIX']
-    if local_path.startswith(stage_prefix):
-        return basedir + local_path[len(stage_prefix):]
-    return local_path
+    import reframe.core.runtime as rt
+    return os.path.join(
+        os.environ['FIRECREST_BASEDIR'],
+        os.path.relpath(local_path, rt.runtime().stage_prefix)
+    )
 
 
 class ContainerEngineCPEMixin(rfm.RegressionTestPlugin):

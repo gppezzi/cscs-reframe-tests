@@ -13,7 +13,7 @@ import reframe.utility.sanity as sn
 sys.path.append(str(pathlib.Path(__file__).parent.parent.parent / 'mixins'))
 
 from container_engine import ContainerEngineMixin  # noqa: E402
-from container_engine import remote_stage_path  # noqa: E402
+from container_engine import remote_stage_path, f7t_remote_stage  # noqa: E402
 
 
 class enroot_import_image(rfm.RunOnlyRegressionTest):
@@ -29,7 +29,7 @@ class enroot_import_image(rfm.RunOnlyRegressionTest):
 
     @sanity_function
     def assert_image_imported(self):
-        if os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') == '1':
+        if f7t_remote_stage():
             # reframe runs off-system (firecrest-slurm scheduler): the
             # imported image stays in the remote stage dir, so assert
             # on the job's own enroot summary instead of the file.
