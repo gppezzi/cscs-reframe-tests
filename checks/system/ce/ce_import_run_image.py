@@ -29,6 +29,11 @@ class enroot_import_image(rfm.RunOnlyRegressionTest):
 
     @sanity_function
     def assert_image_imported(self):
+        if os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') == '1':
+            # reframe runs off-system (firecrest-slurm scheduler): the
+            # imported image stays in the remote stage dir, so assert
+            # on the job's own enroot summary instead of the file.
+            return sn.assert_found(r'Number of directories \d+', self.stdout)
         return sn.path_exists(os.path.join(self.stagedir, self.archive_name))
 
 

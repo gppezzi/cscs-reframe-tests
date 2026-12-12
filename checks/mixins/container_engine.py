@@ -94,9 +94,11 @@ def remote_stage_path(local_path):
     remote system, so any stagedir-derived path embedded in the job
     script or EDF must point at the remote stage directory.
     """
-    basedir = os.environ.get('FIRECREST_BASEDIR')
-    stage_prefix = os.environ.get('RFM_FIRECREST_STAGE_PREFIX')
-    if basedir and stage_prefix and local_path.startswith(stage_prefix):
+    if os.environ.get('CSCS_RFM_FIRECREST_REMOTE_STAGE') != '1':
+        return local_path
+    basedir = os.environ['CSCS_RFM_FIRECREST_STAGE_PREFIX']
+    stage_prefix = os.environ['RFM_FIRECREST_STAGE_PREFIX']
+    if local_path.startswith(stage_prefix):
         return basedir + local_path[len(stage_prefix):]
     return local_path
 
