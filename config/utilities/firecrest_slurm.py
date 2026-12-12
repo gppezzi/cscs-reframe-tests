@@ -84,6 +84,11 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
         firecrest_url = set_mandatory_var('FIRECREST_URL')
         self._system_name = set_mandatory_var('FIRECREST_SYSTEM')
         self._remotedir_prefix = set_mandatory_var('FIRECREST_BASEDIR')
+        # Account for FirecREST transfer operations (uploads/downloads/
+        # compress/extract). Some deployments (e.g. lys/TRE) reject
+        # transfer jobs without an explicit Slurm account.
+        self._transfer_account = os.environ.get(
+            'CSCS_RFM_FIRECREST_ACCOUNT')
 
         # Setup the client for the specific account
         self.client = fc.v2.Firecrest(
@@ -120,7 +125,8 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
             self._system_name,
             local_archive,
             job._remotedir,
-            archive_name
+            archive_name,
+            account=self._transfer_account
         )
 
         # The client falls back internally to a transfer job when the
@@ -129,7 +135,8 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
         self.client.extract(
             self._system_name,
             remote_archive,
-            job._remotedir
+            job._remotedir,
+            account=self._transfer_account
         )
 
         self.log('Removing local and remote archives')
@@ -142,7 +149,8 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
             self.client.download(
                 self._system_name,
                 remote_path,
-                local_path
+                local_path,
+                account=self._transfer_account
             )
 
         if job.name == 'rfm-detect-job':
@@ -165,7 +173,8 @@ class SlurmFirecrestJobScheduler(SlurmJobScheduler):
         self.client.compress(
             self._system_name,
             job._remotedir,
-            remote_archive
+            remote_archive,
+            account=self._transfer_account
         )
 
         local_archive = os.path.join(
