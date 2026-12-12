@@ -33,7 +33,7 @@ class enroot_import_image(rfm.RunOnlyRegressionTest):
             # reframe runs off-system (firecrest-slurm scheduler): the
             # imported image stays in the remote stage dir, so assert
             # on the job's own enroot summary instead of the file.
-            return sn.assert_found(r'Number of directories \d+', self.stdout)
+            return sn.assert_found(r'Number of directories \d+', self.stderr)
         return sn.path_exists(os.path.join(self.stagedir, self.archive_name))
 
 
