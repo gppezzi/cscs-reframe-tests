@@ -152,6 +152,7 @@ tbody td.cell.res-fail { color: var(--no); }
 tbody td.cell.res-xfail { color: #bf8700; }
 tbody td.cell.res-skip { color: var(--muted); font-weight: 400; }
 tbody td.cell.res-abort { color: var(--no); font-weight: 400; }
+tbody td.cell.res-fail_deps { color: var(--no); font-weight: 400; }
 tbody td.cell.res-none { color: var(--muted); font-weight: 400; opacity: 0.5; }
 .tags .rtag { font-size: 0.7rem; border: 1px solid var(--border);
   border-radius: 3px; padding: 0 0.25rem; }
@@ -576,7 +577,8 @@ tfoot tr.legend-row td {
     });
   }
 
-  var SEVERITY = {fail: 4, abort: 3, skip: 2, xfail: 1, pass: 0};
+  var SEVERITY = {fail: 4, abort: 3, fail_deps: 3, skip: 2, xfail: 1,
+                  pass: 0};
 
   function worstKey(counts) {
     var keys = Object.keys(counts || {}).filter(
@@ -757,7 +759,8 @@ tfoot tr.legend-row td {
             if (counts) {
               var glyph = {pass: '\\u2713', fail: '\\u2717',
                            xfail: '\\u26a0', skip: '\\u2298',
-                           abort: '\\u2717'}[worstKey(counts)] || '?';
+                           abort: '\\u2717',
+                           fail_deps: '\\u2717'}[worstKey(counts)] || '?';
               cell.textContent = glyph;
               cell.className = 'cell res-' + worstKey(counts);
               cell.title += ' \\u2014 latest: ' + worstKey(counts) +
@@ -828,8 +831,8 @@ tfoot tr.legend-row td {
     el0.appendChild(el('span', 'lbl', 'Legend'));
     var items = [
       ['\u2713', 'pass', 'pass', 'eligible and passing in the latest run'],
-      ['\u2717', 'fail', 'fail', 'eligible but failing or aborted ' +
-        '(worst outcome wins)'],
+      ['\u2717', 'fail', 'fail', 'eligible but failing, aborted or with ' +
+        'failed dependencies (worst outcome wins)'],
       ['\u26a0', 'xfail', 'xfail', 'expected failure'],
       ['\u2298', 'skip', 'skip', 'skipped'],
       ['\u25cb', 'none', 'no result yet', 'eligible, no result recorded yet'],

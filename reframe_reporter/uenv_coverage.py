@@ -17,7 +17,8 @@ from .results import latest_report_path
 
 #: Outcome severity; worst outcome wins when several test cases map to one
 #: matrix row (mirrors the matrix page).
-SEVERITY = {"fail": 4, "abort": 3, "skip": 2, "xfail": 1, "pass": 0}
+SEVERITY = {"fail": 4, "abort": 3, "fail_deps": 3, "skip": 2,
+            "xfail": 1, "pass": 0}
 
 _UENV_CLI = "uenv"
 

@@ -107,7 +107,9 @@ td.cell { text-align: center; }
 td.cell.pass { color: var(--yes); font-weight: 600; }
 td.cell.xfail { color: var(--warn); font-weight: 600; }
 td.cell.skip { color: var(--muted); font-weight: 400; }
-td.cell.fail, td.cell.abort { color: var(--no); font-weight: 600; }
+td.cell.fail, td.cell.abort, td.cell.fail_deps {
+  color: var(--no); font-weight: 600;
+}
 td.cell.none { color: var(--muted); }
 td.cell.untested { color: var(--muted); }
 tbody td.cause { text-align: left; color: var(--muted); font-size: 0.86rem;
@@ -304,7 +306,8 @@ tbody td.cause { text-align: left; color: var(--muted); font-size: 0.86rem;
   }
 
   var GLYPH = {pass: '\\u2713', fail: '\\u2717', abort: '\\u2717',
-               xfail: '\\u26a0', skip: '\\u2298'};
+               fail_deps: '\\u2717', xfail: '\\u26a0',
+               skip: '\\u2298'};
 
   function renderGrid(d) {
     var root = document.getElementById('root');

@@ -192,17 +192,22 @@ When `CSCS_RFM_UENV_RECIPES_DIR` is set, the normal `CSCS_RFM_UENV`-based path i
 ## Coverage Matrix Snapshots
 
 Live coverage matrices for the CSCS vClusters (production and maintenance modes
-across daint, eiger, santis, clariden, starlex and pilatus) are regenerated nightly by the scheduled `report-snapshots` job in the
+across daint, eiger, santis, clariden, starlex, pilatus, turnen, pfaffen,
+beverin, bristen, linard, balfrin, tasna and lys) are regenerated nightly by the
+scheduled `report-snapshots` job in the
 [vcluster-validation](https://git.cscs.ch/alps/vcluster-validation) GitLab CI pipeline and published in the
-[cscs-reframe-bot/reframe-snapshots](https://github.com/cscs-reframe-bot/reframe-snapshots) repository.
+[cscs-reframe-bot/reframe-snapshots](https://github.com/cscs-reframe-bot/reframe-snapshots) repository, served at
+https://cscs-reframe-bot.github.io/reframe-snapshots/.
 
 Each snapshot set contains:
 
 * the full maintenance + production test coverage matrix (Markdown)
-* the same matrix as a self-contained HTML page (published as `index.html`, the GitHub Pages entry point)
-* a `manifest.json` recording the generator cluster, the ReFrame version, and the exact `cscs-reframe-tests` and `alps-uenv` commits the matrix was produced from
+* the same matrix as a self-contained HTML page (published as `index.html`, the GitHub Pages entry point, and also under its report stem name)
+* `uenv.html`, the uenv coverage page (self-contained HTML, linked from and back to the matrix)
+* `results/<system>/<prod|maint>/latest.json` — the latest-run ReFrame reports the outcomes were read from, archived inside the snapshot so the coloured cells outlive the scratch cleanup
+* a `manifest.json` recording the generator cluster, the ReFrame version, the exact `cscs-reframe-tests` and `alps-uenv` commits the matrix was produced from, and the targets whose results were archived
 
-The static copies previously stored under `reframe_reporter/snapshots/` have been removed; consult the snapshots repository for up-to-date results.
+The static copies previously stored under `reframe_reporter/snapshots/` have been removed; consult the snapshots repository (or its GitHub Pages site) for up-to-date results.
 
 ### HTML coverage matrix
 
@@ -211,7 +216,7 @@ Every matrix run also writes a self-contained HTML view next to the Markdown rep
 * **Cluster selection** — tick individual clusters, or use a preset (HPC platform, MLP/CWP, TDS subsets, GH-cluster groups). TDS vClusters are ordinary columns (they carry `tds`/`ochami` badges and list the production cluster they validate); the `TDS / development` preset selects all of them, while `include TDS` adds only the TDS validating the currently selected production clusters — for HPC Platform that is starlex, pilatus and the OpenCHAMI clones turnen (clone of starlex) and pfaffen (clone of pilatus); starlex, being the generic GPU TDS, also shows up under the MLP and CWP presets. Clones are placed right after their original in the table so the two can be compared side by side.
 * **Columns** — one group per system with `prod` / `maint` sub-columns; the mode toggle switches between both, production only, and maintenance only. `uarch` and the TDS filter sit in their own row, which keeps the preset row narrow.
 * **Test details** — description, tags and maintainers per row, parameter variants in an expandable list, and a link to the test source pinned to the commit from `CSCS_RFM_SOURCE_REVISION` (when set) so the links stay valid after the branch moves on.
-* **Latest-run outcomes** — the default view colours each eligible cell by the outcome of the most recent ReFrame run (`✓` pass, `✗` fail, `⚠` expected failure, `⊘` skipped, `○` eligible but no result recorded, `–` not eligible), worst outcome winning when a row has several test cases. `eligibility only` turns the colours off. The legend sits in the table footer under the per-target totals row, so both stay visible while scrolling. Results are embedded, so gaps are visible: a cluster whose nightly run is missing or stale shows `○`.
+* **Latest-run outcomes** — the default view colours each eligible cell by the outcome of the most recent ReFrame run (`✓` pass, `✗` fail/abort/failed dependencies, `⚠` expected failure, `⊘` skipped, `○` eligible but no result recorded, `–` not eligible), worst outcome winning when a row has several test cases. `eligibility only` turns the colours off. The legend sits in the table footer under the per-target totals row, so both stay visible while scrolling. Results are embedded, so gaps are visible: a cluster whose nightly run is missing or stale shows `○`.
 * **System metadata** — `reframe_reporter/systems_meta.py` is a small hand-maintained table seeded from [docs.cscs.ch/clusters](https://docs.cscs.ch/clusters) (platforms) and [docs.cscs.ch/alps/hardware](https://docs.cscs.ch/alps/hardware) (micro-architectures); update it when a vCluster changes.
 
 ### uenv coverage page

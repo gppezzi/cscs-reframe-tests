@@ -4,6 +4,14 @@ All notable changes to `reframe_reporter` are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The HTML matrix showed a literal `?` in a cell whose latest-run outcome was `fail_deps` (a dependency of the test failed): the outcome was missing from the page's severity map and glyph table. `fail_deps` now ranks just below `abort` (same as `abort` for ranking) and renders like a failure (`✗`), on both the matrix page and the uenv coverage page (`uenv_coverage.py` `SEVERITY`, `uenv_renderer.py` `GLYPH`/CSS).
+
+### Changed
+- README: the nightly snapshot section now describes the 14-vCluster scope, the GitHub Pages URL, `uenv.html` and the archived `results/` reports.
+
 ## [1.5.3] - 2026-12-18
 
 ### Added

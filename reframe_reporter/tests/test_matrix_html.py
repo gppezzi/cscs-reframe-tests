@@ -182,3 +182,14 @@ def test_clone_of_marks_ochami_clones():
     # clones keep serving the production cluster of their stack
     assert payload["systems"]["turnen"]["serves"] == ["daint"]
     assert payload["systems"]["pfaffen"]["serves"] == ["eiger"]
+
+
+def test_fail_deps_is_rendered_like_a_failure(tmp_path):
+    """A fail_deps outcome must not fall through to the `?` glyph."""
+    ctx = {"targets": TARGETS}
+    out = tmp_path / "matrix.html"
+    HtmlMatrixRenderer().generate(DATA, out, ctx)
+    page = out.read_text()
+    assert "fail_deps: '\\\\u2717'" in page or "fail_deps: '\\u2717'" in page
+    assert "res-fail_deps" in page
+    assert "fail_deps: 3" in page

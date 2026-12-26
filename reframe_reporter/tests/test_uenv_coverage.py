@@ -161,3 +161,16 @@ def test_collect_carries_case_cause(tmp_path, monkeypatch):
     assert fam["tests"]["Alpha"] == {"outcome": "fail",
                                      "cause": "sanity error: boom"}
     assert fam["tests"]["Beta"] == {"outcome": "pass", "cause": ""}
+
+
+def test_worst_case_fail_deps_ranks_with_abort():
+    worst = uc._worst_case
+    # fail_deps outranks skip (a dependency failure is not a clean skip)
+    assert worst({"outcome": "skip", "cause": ""}, "fail_deps",
+                 "dependency failed") == {"outcome": "fail_deps",
+                                          "cause": "dependency failed"}
+    # fail still wins over fail_deps
+    assert worst({"outcome": "fail_deps", "cause": "dep"}, "fail",
+                 "sanity") == {"outcome": "fail", "cause": "sanity"}
+    assert uc.SEVERITY["fail_deps"] == uc.SEVERITY["abort"]
+    assert uc.SEVERITY["fail_deps"] > uc.SEVERITY["skip"]
